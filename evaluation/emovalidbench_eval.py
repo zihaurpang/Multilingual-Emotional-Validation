@@ -2,8 +2,9 @@
 """EmoValidBench — reference evaluation script for the validating-response
 generation task of M-EDESConv.
 
-Paper: "I Understand How You Feel: Enhancing Deeper Emotional Support Through
-Multilingual Emotional Validation in Dialogue System" (arXiv:2606.11875).
+Paper: Pang, Fu, Inoue and Kawahara, "I Understand How You Feel: Enhancing Deeper
+Emotional Support Through Multilingual Emotional Validation in Dialogue System",
+SIGDIAL 2026, pages 219-236. https://aclanthology.org/2026.sigdial-1.16/
 
 Scores a file of generated responses against the M-EDESConv test split and
 reports the "traditional" block of Table 4: BERT, BLEU, D1, D2, and AVG.

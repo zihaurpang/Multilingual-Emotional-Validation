@@ -2,7 +2,7 @@
 
 Reference scripts for the validating-response **generation** benchmark of
 M-EDESConv, as reported in Table 4 of
-[arXiv:2606.11875](https://arxiv.org/abs/2606.11875).
+[Pang et al., SIGDIAL 2026](https://aclanthology.org/2026.sigdial-1.16/).
 
 ```bash
 pip install -r requirements.txt
@@ -209,11 +209,23 @@ BERTScore with `xlm-roberta-large` over 4,636 items × 5 seeds wants a GPU. Use
 ## Citation
 
 ```bibtex
-@article{pang2026emovalid,
-  title   = {I Understand How You Feel: Enhancing Deeper Emotional Support
-             Through Multilingual Emotional Validation in Dialogue System},
-  author  = {Pang, Zi Haur and Fu, Yahui and Inoue, Koji and Kawahara, Tatsuya},
-  journal = {arXiv preprint arXiv:2606.11875},
-  year    = {2026}
+@inproceedings{pang-etal-2026-understand,
+    title = "{I} Understand How You Feel: Enhancing Deeper Emotional Support Through Multilingual Emotional Validation in Dialogue System",
+    author = "Pang, Zi Haur  and
+      Fu, Yahui  and
+      Inoue, Koji  and
+      Kawahara, Tatsuya",
+    editor = "Choi, Jinho D.  and
+      Chen, Yun-Nung  and
+      Funakoshi, Kotaro  and
+      Emami, Ali",
+    booktitle = "Proceedings of the 27th Annual Meeting of the Special Interest Group on Discourse and Dialogue",
+    month = aug,
+    year = "2026",
+    address = "Atlanta, Georgia, USA",
+    publisher = "Association for Computational Linguistics",
+    url = "https://aclanthology.org/2026.sigdial-1.16/",
+    doi = "10.18653/v1/2026.sigdial-1.16",
+    pages = "219--236"
 }
 ```
