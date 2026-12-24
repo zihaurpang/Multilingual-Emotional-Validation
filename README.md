@@ -5,9 +5,10 @@ Emotional Support Through Multilingual Emotional Validation in Dialogue System"*
 published at **SIGDIAL 2026** — the 27th Annual Meeting of the Special Interest
 Group on Discourse and Dialogue, Atlanta, Georgia, USA.
 
-[ACL Anthology](https://aclanthology.org/2026.sigdial-1.16/) ·
-[doi:10.18653/v1/2026.sigdial-1.16](https://doi.org/10.18653/v1/2026.sigdial-1.16) ·
-[arXiv preprint](https://arxiv.org/abs/2606.11875)
+[![ACL Anthology](https://img.shields.io/badge/ACL_Anthology-2026.sigdial--1.16-ED1C24?style=flat-square&logo=bookstack&logoColor=white)](https://aclanthology.org/2026.sigdial-1.16/)
+[![DOI](https://img.shields.io/badge/DOI-10.18653%2Fv1%2F2026.sigdial--1.16-1F6FEB?style=flat-square&logo=doi&logoColor=white)](https://doi.org/10.18653/v1/2026.sigdial-1.16)
+[![arXiv](https://img.shields.io/badge/arXiv-2606.11875-B31B1B?style=flat-square&logo=arxiv&logoColor=white)](https://arxiv.org/abs/2606.11875)
+[![Checkpoints](https://img.shields.io/badge/Checkpoints-EmoValidBench--EPITOME-FFD21E?style=flat-square&logo=huggingface&logoColor=black)](https://huggingface.co/iwasetakumi/EmoValidBench-EPITOME)
 
 - **M-EDESConv** — a multilingual (English–Japanese) corpus of dialogue turns
   annotated for emotional validation.
