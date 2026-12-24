@@ -1,0 +1,38 @@
+# EmoValidBench evaluation — pinned to what the published numbers were produced with.
+# Install:  pip install -r requirements.txt
+
+pandas>=1.3
+numpy>=1.21
+scikit-learn>=1.0
+
+# BLEU, Distinct-n
+nltk>=3.7
+
+# Tokenisation. The published numbers used Moses for English and MeCab -Owakati
+# for Japanese; without these the scorer falls back and results shift slightly.
+sacremoses>=0.0.53
+mecab-python3>=1.0.5
+unidic-lite>=1.0.8
+# The published numbers used mecab-python3==1.0.10 with unidic-lite. Later
+# versions segment a small number of Japanese strings differently; see
+# "Reproducing the published numbers exactly" in README.md. Pin it if you need
+# bit-identical figures:  pip install 'mecab-python3==1.0.10'
+# fugashi is used automatically if mecab-python3 will not build on your platform;
+# it segments with the same dictionary, so install it only as a fallback.
+# fugashi>=1.1.0
+
+# BERTScore (pulls in torch + transformers)
+evaluate>=0.4.0
+bert-score>=0.3.12
+transformers>=4.30
+torch>=1.13
+
+# Optional: --lang-source langdetect, needed to reproduce the published numbers exactly
+langdetect>=1.0.9
+
+# Optional: ER/IP/EX scorer (epitome_empathy.py) also needs torch + transformers above
+# Optional: LLM-as-a-judge (llm_judge.py). Install whichever provider you judge
+# with; the script exits with an install hint if the package is missing.
+#   pip install 'openai>=1.0.0'
+#   pip install anthropic
+tqdm>=4.64
