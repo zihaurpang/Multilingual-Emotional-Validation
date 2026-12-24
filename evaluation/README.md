@@ -6,8 +6,20 @@ M-EDESConv, as reported in Table 4 of
 
 ```bash
 pip install -r requirements.txt
+
+# 1. check the install — no predictions file needed
+python emovalidbench_eval.py --self-test
+
+# 2. score your own generations
 python emovalidbench_eval.py --predictions my_model.csv
 ```
+
+`--self-test` scores the reference responses against themselves and should print
+`BLEU=100.00`, `BERT=100.00` and `[self-test] PASS`. It also reports which
+tokenisers it found, which is what determines whether your figures line up with
+the published ones.
+
+On a machine without a working GPU, add `--device cpu`.
 
 ## Benchmark items
 
@@ -155,6 +167,28 @@ this data to within ~0.01 absolute.
 Note that the original run did not fix `langdetect`'s random seed, so its
 tokenisation was not strictly deterministic; this script sets
 `DetectorFactory.seed = 0`.
+
+### How close should you expect to get?
+
+A from-scratch install reproduces the published figures to **better than 0.005
+absolute**, i.e. identically at the two decimal places the paper reports — but not
+bit-for-bit. Measured on `llama3.1_8b_0shot_multilingual`, seed_1:
+
+| metric | clean install | published | delta |
+|---|---|---|---|
+| BLEU | 15.4380 | 15.4369 | +0.0011 |
+| D1 | 4.8351 | 4.8377 | −0.0026 |
+| D2 | 23.8492 | 23.8537 | −0.0045 |
+
+The cause is the Japanese tokeniser, not the metrics: `mecab-python3` 1.0.10 and
+1.0.12 disagree on **32 of 2,180** Japanese strings even with the same
+`unidic-lite` dictionary (for example `お 知ら せ` versus `お 知らせ`). English
+tokenisation is byte-identical across `sacremoses` 0.1.1 and 0.2.0, and the
+`--lang-source` setting does not account for any of the gap.
+
+Pin `mecab-python3==1.0.10` if you need the published figures to the fourth
+decimal. For comparing systems, any single consistent version is fine — what
+matters is that every system in a table is scored with the same one.
 
 ## Hardware
 

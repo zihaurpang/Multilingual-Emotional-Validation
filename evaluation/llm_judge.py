@@ -127,15 +127,21 @@ class Judge:
             key = os.environ.get("OPENAI_API_KEY")
             if not key:
                 sys.exit("[error] OPENAI_API_KEY is not set in the environment.")
-            from openai import OpenAI
-
+            try:
+                from openai import OpenAI
+            except ImportError:
+                sys.exit("[error] the openai package is not installed. "
+                         "Install it with: pip install 'openai>=1.0.0'")
             self.client = OpenAI(api_key=key)
         elif provider == "anthropic":
             key = os.environ.get("ANTHROPIC_API_KEY")
             if not key:
                 sys.exit("[error] ANTHROPIC_API_KEY is not set in the environment.")
-            import anthropic
-
+            try:
+                import anthropic
+            except ImportError:
+                sys.exit("[error] the anthropic package is not installed. "
+                         "Install it with: pip install anthropic")
             self.client = anthropic.Anthropic(api_key=key)
         else:
             sys.exit(f"[error] unknown provider {provider!r}")

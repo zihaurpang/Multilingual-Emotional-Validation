@@ -126,6 +126,13 @@ def tokenize(text: str, lang: str) -> list[str]:
     return mt.tokenize(s, return_str=False)
 
 
+def tokenizer_backends() -> str:
+    """Which tokenisers are actually in use, so a run can be reported honestly."""
+    en = "Moses (sacremoses)" if _moses() is not False else "regex fallback"
+    ja = {"mecab": "MeCab -Owakati", "fugashi": "fugashi fallback"}[_mecab()[0]]
+    return f"English: {en} | Japanese: {ja}"
+
+
 def detect_lang(text: str) -> str:
     """Per-string language guess, used only with --lang-source langdetect."""
     import langdetect
@@ -261,8 +268,13 @@ def main() -> None:
         description="Evaluate generated validating responses on EmoValidBench.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
-    p.add_argument("--predictions", required=True, type=Path,
+    p.add_argument("--predictions", type=Path,
                    help="CSV of generated responses, one row per benchmark item.")
+    p.add_argument("--self-test", nargs="?", type=int, const=200, default=None,
+                   metavar="N",
+                   help="Check the installation without a predictions file: score the "
+                        "reference responses against themselves on the first N items "
+                        "(default 200). A correct install gives BLEU=100 and BERT=100.")
     p.add_argument("--test-csv", type=Path, default=here.parent / "M-EDESConv" / "test.csv",
                    help="The released M-EDESConv test split.")
     p.add_argument("--split", default="multilingual", choices=["multilingual", "en", "ja"])
@@ -293,9 +305,20 @@ def main() -> None:
             args.device = "cpu"
 
     items = load_benchmark(args.test_csv, args.split)
-    refs = items["Response"].fillna("").astype(str).tolist()
 
-    preds_df = pd.read_csv(args.predictions)
+    if args.self_test is not None:
+        items = items.head(args.self_test).reset_index(drop=True)
+        preds_df = pd.DataFrame({"Utterance": items["Utterance"],
+                                 "self_test": items["Response"]})
+        args.pred_cols = "self_test"
+        print(f"[self-test] scoring {len(items)} reference responses against "
+              f"themselves; BLEU and BERT should both be 100.00")
+    elif args.predictions is None:
+        sys.exit("[error] give --predictions FILE, or --self-test to check the install.")
+    else:
+        preds_df = pd.read_csv(args.predictions)
+
+    refs = items["Response"].fillna("").astype(str).tolist()
     if len(preds_df) != len(items):
         sys.exit(
             f"[error] {args.predictions} has {len(preds_df)} rows but the {args.split} "
@@ -315,6 +338,10 @@ def main() -> None:
 
     pred_cols = find_pred_cols(preds_df, args.pred_cols)
     print(f"[info] split={args.split}  items={len(items)}  scoring columns: {pred_cols}")
+    print(f"[info] tokenisers -> {tokenizer_backends()}")
+    print(f"[info] lang-source={args.lang_source}"
+          + ("" if args.skip_bertscore else f"  bertscore={args.bertscore_model} "
+                                            f"device={args.device}"))
 
     # "dataset": every string of an item is tokenised as that item's language.
     # "langdetect": each string is detected on its own, as the original scorer did,
@@ -352,8 +379,22 @@ def main() -> None:
         if args.skip_bertscore:
             bp = br = bf = math.nan
         else:
-            bp, br, bf = bertscore_f1(hyps, refs, args.bertscore_model,
-                                      args.batch_size, args.device)
+            try:
+                bp, br, bf = bertscore_f1(hyps, refs, args.bertscore_model,
+                                          args.batch_size, args.device)
+            except Exception as exc:
+                name = type(exc).__name__
+                if args.device != "cpu" and (
+                        "CUDA" in str(exc) or "cuda" in str(exc) or "Accelerator" in name
+                        or "out of memory" in str(exc).lower()):
+                    sys.exit(
+                        f"\n[error] BERTScore failed on device {args.device!r}: "
+                        f"{name}: {str(exc).splitlines()[0]}\n"
+                        f"        Retry on the CPU with --device cpu, pick another card "
+                        f"with --device cuda:N,\n"
+                        f"        or lower --batch-size if the card ran out of memory."
+                    )
+                raise
 
         row = {
             "seed": col,
@@ -394,13 +435,26 @@ def main() -> None:
     for c in [c for c in paper_cols if c != "seed"] + extra:
         m, s = num[c].mean(), num[c].std(ddof=1) if len(num) > 1 else 0.0
         if math.isnan(m):
-            print(f"  {c:16s}      n/a  (supply --empathy-scores)")
+            why = ("--skip-bertscore" if c.startswith("BERT") and args.skip_bertscore
+                   else "supply --empathy-scores")
+            print(f"  {c:16s}      n/a  ({why})")
         else:
             print(f"  {c:16s} {m:7.2f} ± {s:.2f}")
 
     if empathy is None:
         print("\n[note] ER/IP/EX and AVG are blank. Run epitome_empathy.py and pass its "
               "output to --empathy-scores for the complete Table 4 row.")
+
+    if args.self_test is not None:
+        bleu, bert = table["BLEU"].iloc[0], table["BERT"].iloc[0]
+        ok_bleu = abs(bleu - 100.0) < 0.01
+        ok_bert = args.skip_bertscore or abs(bert - 100.0) < 0.05
+        if ok_bleu and ok_bert:
+            print("\n[self-test] PASS — the scorer is installed correctly.")
+        else:
+            print(f"\n[self-test] FAIL — expected BLEU=100 and BERT=100, got "
+                  f"BLEU={bleu:.2f}, BERT={bert:.2f}. Check the install.")
+            sys.exit(1)
 
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
