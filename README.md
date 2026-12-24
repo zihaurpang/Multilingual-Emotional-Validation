@@ -220,17 +220,30 @@ These are the EPITOME mechanisms (Emotional Reaction, Interpretation,
 Exploration). Three classifiers label your generation and the reference
 independently, and the score is the weighted F1 between the two label sequences.
 
-The checkpoints are ~17 GB and are **not** in this repository. With them in hand:
+The classifiers are too large for GitHub, so they live on the Hugging Face Hub
+and are **downloaded automatically** the first time you run this step:
+
+<https://huggingface.co/iwasetakumi/EmoValidBench-EPITOME>
+
+Only the three files your `--split` needs are fetched — about 4.2 GB for
+`multilingual`, 2.0 GB for `en`, 4.2 GB for `ja` — and they are cached in
+`~/.cache/huggingface`, so this cost is paid once. Set `HF_HOME` to put the
+cache on a different disk. No Hugging Face account or token is needed.
 
 ```bash
 python epitome_empathy.py --predictions my_model.csv \
-    --checkpoint-dir /path/to/pretrained --out my_model_epitome.csv
+    --split multilingual --out my_model_epitome.csv
 
 python emovalidbench_eval.py --predictions my_model.csv \
     --empathy-scores my_model_epitome.csv --out results.csv
 ```
 
 `AVG` is now filled in, and `results.csv` is a complete Table 4 row.
+
+If you already hold the checkpoints, or you are on a machine without network
+access, pass `--checkpoint-dir /path/to/pretrained` and nothing is downloaded.
+Add `--no-download` to make an accidental fetch fail loudly instead. To pin an
+exact revision for a paper, use `--hf-revision <commit-sha>`.
 
 ## Step 8 — Optional: LLM-as-a-judge
 

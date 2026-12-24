@@ -14,19 +14,32 @@ gold empathy annotation, despite the `_acc` column name used in earlier runs.
 
 Checkpoints
 -----------
-Not included in this repository (~17 GB). Each is a state_dict for the
-Empathy_Encoder below. Lay them out as:
+The nine classifiers are too large for GitHub, so they live on the Hugging Face
+Hub and are fetched automatically the first time you run this script:
+
+    https://huggingface.co/iwasetakumi/EmoValidBench-EPITOME
+
+Only the three files your --split needs are downloaded (~4.2 GB for
+multilingual, ~2.0 GB for en, ~4.2 GB for ja), and they are cached under
+~/.cache/huggingface -- set HF_HOME to put the cache somewhere else.
+
+If you already have the checkpoints locally, pass --checkpoint-dir and nothing
+is downloaded. That directory must hold one folder per mechanism, named as in
+BACKBONES below, each containing model.safetensors or the original model.pt:
 
     <checkpoint-dir>/
-      emotional-reactions-reddit_3.3B_xlm-roberta-base_multi/model.pt
-      interpretations-reddit_3.3B_xlm-roberta-large_multi/model.pt
-      explorations-reddit_3.3B_xlm-roberta-base_multi/model.pt
-
-and pass --checkpoint-dir. Per-language variants use the same names with the
-_ja / _en encoders listed in BACKBONES.
+      emotional-reactions-reddit_3.3B_xlm-roberta-base_multi/model.safetensors
+      interpretations-reddit_3.3B_xlm-roberta-large_multi/model.safetensors
+      explorations-reddit_3.3B_xlm-roberta-base_multi/model.safetensors
 
 Usage
 -----
+    # Checkpoints downloaded on demand:
+    python epitome_empathy.py --predictions my_model.csv \
+        --test-csv ../M-EDESConv/test.csv --split multilingual \
+        --out my_model_epitome.csv
+
+    # Or point at a local copy:
     python epitome_empathy.py --predictions my_model.csv \
         --test-csv ../M-EDESConv/test.csv --split multilingual \
         --checkpoint-dir /path/to/pretrained --out my_model_epitome.csv
@@ -37,6 +50,7 @@ The output CSV (seed,ER,IP,EX) is what emovalidbench_eval.py reads via
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 from pathlib import Path
@@ -74,6 +88,63 @@ BACKBONES = {
                "explorations-reddit_ja_3.3B_luke-japanese-large_ja"),
     },
 }
+
+
+# Public checkpoint repository. Override with --hf-repo or by exporting
+# EMOVALIDBENCH_EPITOME_REPO=<user>/<repo>.
+DEFAULT_HF_REPO = os.environ.get("EMOVALIDBENCH_EPITOME_REPO",
+                                 "iwasetakumi/EmoValidBench-EPITOME")
+
+
+def resolve_checkpoint(subdir: str, mech: str, checkpoint_dir, hf_repo: str,
+                       revision: str, allow_download: bool) -> Path:
+    """Return a local path to the weights for one mechanism.
+
+    A --checkpoint-dir, when given, wins and is used offline: either
+    model.safetensors or the original model.pt is accepted. Otherwise the file
+    is pulled from the Hub and cached under ~/.cache/huggingface.
+    """
+    if checkpoint_dir is not None:
+        for name in ("model.safetensors", "model.pt"):
+            cand = Path(checkpoint_dir) / subdir / name
+            if cand.exists():
+                return cand
+        sys.exit(f"[error] {mech}: no model.safetensors or model.pt in "
+                 f"{Path(checkpoint_dir) / subdir}")
+
+    if not allow_download:
+        sys.exit(f"[error] {mech}: --no-download was given, so a local "
+                 f"--checkpoint-dir is required.")
+
+    try:
+        from huggingface_hub import hf_hub_download
+    except ImportError:
+        sys.exit("[error] huggingface_hub is required to fetch checkpoints.\n"
+                 "        pip install huggingface_hub   (or pass --checkpoint-dir)")
+
+    try:
+        return Path(hf_hub_download(repo_id=hf_repo, revision=revision,
+                                    filename=f"{subdir}/model.safetensors"))
+    except Exception as exc:
+        sys.exit(f"[error] {mech}: could not download {subdir}/model.safetensors "
+                 f"from {hf_repo}\n        {type(exc).__name__}: {exc}\n"
+                 f"        If you already hold the checkpoints, pass "
+                 f"--checkpoint-dir instead.")
+
+
+def load_state_dict(path: Path):
+    """Load a state dict from safetensors or from a torch .pt file."""
+    if path.suffix == ".safetensors":
+        try:
+            from safetensors.torch import load_file
+        except ImportError:
+            sys.exit("[error] safetensors is required to read "
+                     f"{path.name}\n        pip install safetensors")
+        return load_file(str(path))
+    try:
+        return torch.load(path, map_location="cpu", weights_only=True)
+    except TypeError:          # torch < 1.13 has no weights_only argument
+        return torch.load(path, map_location="cpu")
 
 
 class EmpathyHead(nn.Module):
@@ -168,8 +239,15 @@ def main() -> None:
     p.add_argument("--predictions", required=True, type=Path)
     p.add_argument("--test-csv", type=Path, default=here.parent / "M-EDESConv" / "test.csv")
     p.add_argument("--split", default="multilingual", choices=["multilingual", "en", "ja"])
-    p.add_argument("--checkpoint-dir", required=True, type=Path,
-                   help="Directory holding the ER/IP/EX checkpoint folders.")
+    p.add_argument("--checkpoint-dir", type=Path, default=None,
+                   help="Local directory holding the ER/IP/EX checkpoint "
+                        "folders. Omit it to download them from the Hub.")
+    p.add_argument("--hf-repo", default=DEFAULT_HF_REPO,
+                   help="Hugging Face repo to fetch checkpoints from.")
+    p.add_argument("--hf-revision", default="main",
+                   help="Branch, tag or commit of --hf-repo to pin.")
+    p.add_argument("--no-download", action="store_true",
+                   help="Never touch the network; requires --checkpoint-dir.")
     p.add_argument("--pred-cols", default=None)
     p.add_argument("--batch-size", type=int, default=64)
     p.add_argument("--max-len", type=int, default=64)
@@ -194,12 +272,12 @@ def main() -> None:
     rows = []
     for mech in ("ER", "IP", "EX"):
         hf_id, subdir = BACKBONES[args.split][mech]
-        ckpt = args.checkpoint_dir / subdir / "model.pt"
-        if not ckpt.exists():
-            sys.exit(f"[error] missing checkpoint: {ckpt}")
+        ckpt = resolve_checkpoint(subdir, mech, args.checkpoint_dir,
+                                  args.hf_repo, args.hf_revision,
+                                  allow_download=not args.no_download)
         print(f"[info] {mech}: {hf_id}  <-  {ckpt}")
         model = EmpathyEncoder(hf_id)
-        model.load_state_dict(torch.load(ckpt, map_location="cpu"))
+        model.load_state_dict(load_state_dict(ckpt))
         model.to(device).eval()
         tok = AutoTokenizer.from_pretrained(hf_id)
 

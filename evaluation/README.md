@@ -97,15 +97,32 @@ figure is the **weighted F1 between the two label sequences** — agreement with
 the reference, not accuracy against a gold empathy annotation. (Earlier runs
 named these columns `ER_acc` / `IP_acc` / `EX_acc`, which is misleading.)
 
-The checkpoints are ~17 GB and are not in this repository. Supply them with
-`--checkpoint-dir`; the expected layout is in the script's docstring.
+The nine classifiers (10.3 GB in total) are hosted at
+[`iwasetakumi/EmoValidBench-EPITOME`](https://huggingface.co/iwasetakumi/EmoValidBench-EPITOME)
+and are fetched on demand — only the three your `--split` needs, cached under
+`~/.cache/huggingface`. No account or token is required.
 
 ```bash
 python epitome_empathy.py --predictions my_model.csv \
-    --checkpoint-dir /path/to/pretrained --out my_model_epitome.csv
+    --split multilingual --out my_model_epitome.csv
 python emovalidbench_eval.py --predictions my_model.csv \
     --empathy-scores my_model_epitome.csv --out results/my_model.csv
 ```
+
+| flag | effect |
+|---|---|
+| `--checkpoint-dir DIR` | use a local copy instead; nothing is downloaded. Accepts `model.safetensors` or the original `model.pt`. Layout is in the script's docstring. |
+| `--no-download` | fail rather than reach the network; requires `--checkpoint-dir`. |
+| `--hf-revision REV` | pin a branch, tag or commit of the checkpoint repo. |
+| `--hf-repo ID` | fetch from a mirror. Also settable with `EMOVALIDBENCH_EPITOME_REPO`. |
+
+Which backbone pairs with which checkpoint is listed in `BACKBONES` at the top
+of the script, and in `checkpoints.json` in the Hub repo, which also carries a
+SHA-256 digest for every file.
+
+The weights were converted from the original torch `.pt` state dicts to
+safetensors; every tensor was verified bit-identical, so published numbers
+reproduce exactly. `upload_checkpoints.py` is the script that did it.
 
 ### LLM-as-a-judge — `llm_judge.py`
 
@@ -205,6 +222,8 @@ BERTScore with `xlm-roberta-large` over 4,636 items × 5 seeds wants a GPU. Use
 | `llm_judge.py` | AF, AR, RN, SW, EXN, SB, Ov. |
 | `make_item_manifest.py` | stable item IDs + split checksum |
 | `requirements.txt` | pinned dependencies |
+| `upload_checkpoints.py` | how the ER/IP/EX checkpoints were converted and published — not needed to evaluate |
+| `MODEL_CARD.md` | the card published with those checkpoints on the Hub |
 
 ## Citation
 

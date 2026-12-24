@@ -30,7 +30,16 @@ torch>=1.13
 # Optional: --lang-source langdetect, needed to reproduce the published numbers exactly
 langdetect>=1.0.9
 
-# Optional: ER/IP/EX scorer (epitome_empathy.py) also needs torch + transformers above
+# ER/IP/EX scorer (epitome_empathy.py): also needs torch + transformers above.
+# huggingface_hub downloads the empathy checkpoints on demand; safetensors
+# reads them. Both are usually pulled in by transformers already.
+huggingface_hub>=0.23
+safetensors>=0.4
+# The checkpoint repo uses Xet storage. Installing hf_xet makes that first
+# multi-GB download substantially faster; it is optional and the download
+# falls back to plain HTTP without it.
+#   pip install hf_xet
+
 # Optional: LLM-as-a-judge (llm_judge.py). Install whichever provider you judge
 # with; the script exits with an install hint if the package is missing.
 #   pip install 'openai>=1.0.0'
