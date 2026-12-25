@@ -311,7 +311,10 @@ in [`evaluation/README.md`](evaluation/README.md).
 
 ## Acknowledgements
 
-The figure above is Figure 1 of the paper.
+The authors would like to acknowledge Professor Mika Enomoto for providing us
+with access to the TUT Emotional Storytelling Corpus, which enabled us to
+analyze and draw conclusions from a vast amount of data. This work was also
+supported by JST Moonshot R&D JPMJPS2011.
 
 M-EDESConv is built on [EmpatheticDialogues](https://github.com/facebookresearch/EmpatheticDialogues)
 (Rashkin et al., 2019) and [ESConv](https://github.com/thu-coai/Emotional-Support-Conversation)
