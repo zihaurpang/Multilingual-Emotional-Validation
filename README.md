@@ -1,20 +1,29 @@
 # Multilingual Emotional Validation
 
-Data and evaluation code for **"I Understand How You Feel: Enhancing Deeper
-Emotional Support Through Multilingual Emotional Validation in Dialogue System"**,
-published at **SIGDIAL 2026** — the 27th Annual Meeting of the Special Interest
-Group on Discourse and Dialogue, Atlanta, Georgia, USA.
+[**📖 ACL Anthology**](https://aclanthology.org/2026.sigdial-1.16/) | [**📄 arXiv**](https://arxiv.org/abs/2606.11875) | [**🤗 Checkpoints**](https://huggingface.co/iwasetakumi/EmoValidBench-EPITOME) | [**🗂️ Corpus**](M-EDESConv/) | [**⚙️ Evaluation Code**](evaluation/)
 
-[![ACL Anthology](https://img.shields.io/badge/ACL_Anthology-2026.sigdial--1.16-ED1C24?style=flat-square&logo=bookstack&logoColor=white)](https://aclanthology.org/2026.sigdial-1.16/)
-[![DOI](https://img.shields.io/badge/DOI-10.18653%2Fv1%2F2026.sigdial--1.16-1F6FEB?style=flat-square&logo=doi&logoColor=white)](https://doi.org/10.18653/v1/2026.sigdial-1.16)
-[![arXiv](https://img.shields.io/badge/arXiv-2606.11875-B31B1B?style=flat-square&logo=arxiv&logoColor=white)](https://arxiv.org/abs/2606.11875)
-[![Checkpoints](https://img.shields.io/badge/Checkpoints-EmoValidBench--EPITOME-FFD21E?style=flat-square&logo=huggingface&logoColor=black)](https://huggingface.co/iwasetakumi/EmoValidBench-EPITOME)
+Official data and evaluation code for **"I Understand How You Feel: Enhancing
+Deeper Emotional Support Through Multilingual Emotional Validation in Dialogue
+System"**, published at **SIGDIAL 2026**.
 
-- **M-EDESConv** — a multilingual (English–Japanese) corpus of dialogue turns
-  annotated for emotional validation.
-- **EmoValidBench** — the validating-response generation benchmark built on the
-  M-EDESConv test split, with reference evaluation scripts in
-  [`evaluation/`](evaluation/).
+Zi Haur Pang, Yahui Fu, Koji Inoue, Tatsuya Kawahara — *Kyoto University*
+
+## Overview
+
+Emotional support hinges on **emotional validation**: telling someone their
+feelings make sense before trying to fix anything. This repository releases the
+first large-scale resources for studying it across languages.
+
+**M-EDESConv** (**M**ultilingual **E**mpathetic**D**ialogues + **ESConv**) is a
+126,553-turn English–Japanese corpus in which every listener turn is labelled
+for whether it validates the speaker. **EmoValidBench** is the
+validating-response generation benchmark built on its test split, with reference
+scorers that reproduce the paper's Table 4.
+
+- **Corpus** — 126,553 turns, English and Japanese
+- **Benchmark** — 4,636 validating-response items (2,456 en / 2,180 ja)
+- **Metrics** — BERTScore, BLEU-1, Distinct-1/2, EPITOME ER/IP/EX, LLM-as-a-judge
+- **Tasks** — response identification · validation timing · response generation
 
 ```
 M-EDESConv/        the corpus
@@ -67,20 +76,18 @@ ESConv) when using this data.
 **EmoValidBench uses only the 4,636 test rows with `validate_or_not == 1`**
 (2,456 en / 2,180 ja), not the full 12,780-row test file.
 
----
-
-# Evaluating your model on EmoValidBench
+## Evaluating your model on EmoValidBench
 
 A full walk-through, from a clean machine to a result you can put in a table.
 
-## Step 1 — Get the code and the data
+### Step 1 — Get the code and the data
 
 ```bash
 git clone https://github.com/zihaurpang/Multilingual-Emotional-Validation.git
 cd Multilingual-Emotional-Validation
 ```
 
-## Step 2 — Install the dependencies
+### Step 2 — Install the dependencies
 
 Python 3.9 or newer.
 
@@ -92,7 +99,7 @@ pip install -r evaluation/requirements.txt
 
 This pulls in PyTorch and `transformers` for BERTScore, so expect a few GB.
 
-## Step 3 — Check the install
+### Step 3 — Check the install
 
 ```bash
 cd evaluation
@@ -113,7 +120,7 @@ That line matters — it is what decides whether your figures line up with the
 published ones. If it reports a fallback instead, install `sacremoses` or
 `mecab-python3`. On a machine with no working GPU, add `--device cpu`.
 
-## Step 4 — Get the benchmark items
+### Step 4 — Get the benchmark items
 
 ```bash
 python make_item_manifest.py --out generation_test_items.csv
@@ -141,7 +148,7 @@ items = (pd.read_csv("M-EDESConv/test.csv")
            .reset_index(drop=True))     # 4,636 rows, in benchmark order
 ```
 
-## Step 5 — Generate responses with your model
+### Step 5 — Generate responses with your model
 
 Feed each `Utterance` to your system and collect the reply. Keep the rows in
 benchmark order and do not drop any.
@@ -177,7 +184,7 @@ Two rules:
   your decoder emits `Speaker: ...\nResponse: ...`, cut everything up to and
   including the final `Response:` first.
 
-## Step 6 — Score it
+### Step 6 — Score it
 
 ```bash
 python emovalidbench_eval.py --predictions my_model.csv
@@ -215,7 +222,7 @@ seed_1  88.70 15.44 4.84 23.85 NaN NaN NaN  NaN
 
 `ER`, `IP`, `EX` and `AVG` stay blank until you add the empathy scores below.
 
-## Step 7 — Optional: ER / IP / EX empathy signals
+### Step 7 — Optional: ER / IP / EX empathy signals
 
 These are the EPITOME mechanisms (Emotional Reaction, Interpretation,
 Exploration). Three classifiers label your generation and the reference
@@ -246,7 +253,7 @@ access, pass `--checkpoint-dir /path/to/pretrained` and nothing is downloaded.
 Add `--no-download` to make an accidental fetch fail loudly instead. To pin an
 exact revision for a paper, use `--hf-revision <commit-sha>`.
 
-## Step 8 — Optional: LLM-as-a-judge
+### Step 8 — Optional: LLM-as-a-judge
 
 Six NURSE/OARS criteria scored 0–7, plus an overall score on 0–100.
 
@@ -295,3 +302,19 @@ in [`evaluation/README.md`](evaluation/README.md).
     pages = "219--236"
 }
 ```
+
+## Acknowledgements
+
+M-EDESConv is built on [EmpatheticDialogues](https://github.com/facebookresearch/EmpatheticDialogues)
+(Rashkin et al., 2019) and [ESConv](https://github.com/thu-coai/Emotional-Support-Conversation)
+(Liu et al., 2021). The ER / IP / EX scorers follow
+[EPITOME](https://github.com/behavioral-data/Empathy-Mental-Health)
+(Sharma et al., 2020). Please cite those works and observe their licences
+alongside this one.
+
+## License
+
+The evaluation code is released for research use. The released checkpoints are
+under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The
+corpora inherit the terms of EmpatheticDialogues and ESConv — check those before
+redistributing.
