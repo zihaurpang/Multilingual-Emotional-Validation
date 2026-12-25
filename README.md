@@ -8,6 +8,12 @@ System"**, published at **SIGDIAL 2026**.
 
 Zi Haur Pang, Yahui Fu, Koji Inoue, Tatsuya Kawahara — *Kyoto University*
 
+![The three subtasks of emotional validation](assets/tasks.png)
+
+Emotional validation decomposes into three subtasks: **Validating Response
+Identification** (*what* counts as validation), **Validation Timing Detection**
+(*when* to validate) and **Validating Response Generation** (*how* to phrase it).
+
 ## Overview
 
 Emotional support hinges on **emotional validation**: telling someone their
@@ -75,6 +81,15 @@ ESConv) when using this data.
 
 **EmoValidBench uses only the 4,636 test rows with `validate_or_not == 1`**
 (2,456 en / 2,180 ja), not the full 12,780-row test file.
+
+![Overall architecture, with MEGUMI for validation timing detection](assets/architecture.png)
+
+The paper tackles timing detection with **MEGUMI**, a Multilingual
+Emotion-aware Gated Unit for Mutual Integration: a frozen XLM-RoBERTa semantic
+encoder is fused with per-language emotion encoders through emotion-enhanced
+cross-lingual attention and a gated multimodal unit. This repository releases
+the corpus and the generation benchmark; the figure is here to show where
+EmoValidBench sits in the wider system.
 
 ## Evaluating your model on EmoValidBench
 
@@ -304,6 +319,8 @@ in [`evaluation/README.md`](evaluation/README.md).
 ```
 
 ## Acknowledgements
+
+The two figures above are Figures 1 and 2 of the paper.
 
 M-EDESConv is built on [EmpatheticDialogues](https://github.com/facebookresearch/EmpatheticDialogues)
 (Rashkin et al., 2019) and [ESConv](https://github.com/thu-coai/Emotional-Support-Conversation)
